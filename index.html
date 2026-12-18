@@ -90,7 +90,7 @@ function manage(){
  <details style="margin-bottom:16px"><summary><b>여러 제품 한꺼번에 넣기</b></summary><p>한 줄에 하나씩 분류, 제품명, 가격 순서로 적습니다. 엑셀에서 세 칸을 복사해 붙여도 됩니다. 이름이 같은 제품은 가격만 바뀝니다.</p><textarea id="bulk" rows="5" placeholder="빵, 소금빵, 2000"></textarea><button id="bulkgo" style="margin-top:8px">목록에 넣기</button></details>
  ${D.items.map((i,n)=>`<div class="r" data-i="${n}"><div>${pic(i)}</div><div class="f"><label class="all" style="margin:0">제품명<input data-k="name" value="${esc(i.name)}"></label><label style="margin:0">가격(원)<input data-k="price" inputmode="numeric" value="${i.price??''}"></label><label style="margin:0">분류<select data-k="cat">${CATS.map(c=>`<option ${c==i.cat?'selected':''}>${c}</option>`).join('')}</select></label>
  <label class="all" style="margin:0">사진 선택<input type="file" accept="image/*" data-k="img"></label><div class="row all"><label><input type="checkbox" data-k="out" ${i.out?'checked':''}>품절</label><label><input type="checkbox" data-k="hide" ${i.hide?'checked':''}>감추기</label><button data-a="top" ${n?'':'disabled'}>맨 위로</button><button data-a="up" ${n?'':'disabled'}>위로</button><button data-a="down">아래로</button><button data-a="del">삭제</button></div></div></div>`).join('')}<div style="height:60px"></div></main>`;keep()}
-const draw=()=>admin?manage():(f.name&&f.tel?shop():gate()),say=t=>{note=t;const m=$('#msg');if(m)m.textContent=t};
+const draw=()=>admin?manage():(window._in?shop():gate()),say=t=>{note=t;const m=$('#msg');if(m)m.textContent=t};
 const num=v=>{const s=String(v).replace(/[^\d]/g,'');return s?+s:null},nid=()=>'p'+Date.now().toString(36)+Math.random().toString(36).slice(2,6);
 
 function page(){const d=JSON.stringify(D).replace(/</g,'\\u003c'),meta=$('meta[name="claude:search"]').content;
@@ -108,11 +108,11 @@ const AH='63aefdd138cfa1d0f4482542ce4e8361cfdeb625424094d92102c17173b7864c',UK='
 const LS=(k,v)=>{try{if(v===undefined)return localStorage.getItem(k)||'';localStorage.setItem(k,v)}catch{return ''}};
 async function sha(t){const b=await crypto.subtle.digest('SHA-256',new TextEncoder().encode(t));return [...new Uint8Array(b)].map(x=>x.toString(16).padStart(2,'0')).join('')}
 function gate(){
- app.innerHTML=`<header><div class="w"><h1>${esc(D.store)} 주문표</h1><p>주문하시는 분의 성명과 전화번호를 먼저 입력해 주세요.</p></div></header><main class="w" style="padding-top:24px;padding-bottom:60px"><form id="gate"><label>성명<input id="gname" autocomplete="name" required></label><label>전화번호<input id="gtel" type="tel" inputmode="tel" autocomplete="tel" required placeholder="010-0000-0000"></label><button class="go" style="width:100%">주문 시작하기</button><p id="msg" role="status"></p><p><small>입력한 정보는 이 휴대폰에만 저장되며, 주문표를 보낼 때만 매장에 전달됩니다.</small></p></form></main>`;
+ app.innerHTML=`<header><div class="w"><h1>${esc(D.store)} 주문표</h1><p>주문하시는 분의 성명과 전화번호를 먼저 입력해 주세요.</p></div></header><main class="w" style="padding-top:24px;padding-bottom:60px"><form id="gate"><label>성명<input id="gname" autocomplete="name" required value="${esc(f.name||'')}"></label><label>전화번호<input id="gtel" type="tel" inputmode="tel" autocomplete="tel" required placeholder="010-0000-0000" value="${esc(f.tel||'')}"></label><button class="go" style="width:100%">주문 시작하기</button><p id="msg" role="status"></p><p><small>입력한 정보는 다음 주문을 위해 이 휴대폰에만 저장되며, 주문표를 보낼 때만 매장에 전달됩니다.</small></p></form></main>`;
  $('#gate').addEventListener('submit',async e=>{e.preventDefault();const n=$('#gname').value.trim(),t=$('#gtel').value.trim();
   if(await sha(n+':'+t).catch(()=>'')===AH){window._isAdm=true;admin=true;note='관리자로 들어왔습니다.';manage();scrollTo(0,0);return}
   if(!n)return say('성명을 입력해 주세요.');if(t.replace(/[^0-9]/g,'').length<9)return say('전화번호를 정확히 입력해 주세요.');
-  f.name=n;f.tel=t;LS(UK,JSON.stringify({name:n,tel:t}));shop();scrollTo(0,0)})}
+  window._in=true;f.name=n;f.tel=t;LS(UK,JSON.stringify({name:n,tel:t}));shop();scrollTo(0,0)})}
 async function ghSave(h){
  const o=LS('gh-owner'),r=LS('gh-repo')||'bixpo-order',tk=LS('gh-token');
  if(!o||!tk)throw new Error('nogh');
